@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Web Application Security Assessment</title>
+  <style>
+    :root { font-family: Segoe UI, sans-serif; color: #1b1f24; background: #f4f6f8; }
+    body { margin: 0 auto; max-width: 1100px; padding: 24px; }
+    h1 { margin-top: 0; }
+    form, .panel { background: #fff; border: 1px solid #d7dde3; border-radius: 8px; padding: 16px; margin-bottom: 20px; }
+    label { display: block; font-size: 13px; margin: 8px 0 4px; }
+    input, select { width: 100%; box-sizing: border-box; padding: 8px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+    button { margin-top: 16px; padding: 10px 16px; background: #0b57d0; color: #fff; border: 0; border-radius: 6px; cursor: pointer; }
+    table { width: 100%; border-collapse: collapse; background: #fff; }
+    th, td { border: 1px solid #d7dde3; padding: 8px; vertical-align: top; font-size: 13px; }
+    th { background: #eef2f6; text-align: left; }
+    .status-fail { color: #b42318; font-weight: 600; }
+    .status-pass { color: #067647; font-weight: 600; }
+    .status-inconclusive, .status-error { color: #b54708; font-weight: 600; }
+    .error { color: #b42318; }
+    a { color: #0b57d0; }
+  </style>
+</head>
+<body>
+  <h1>Web application security assessment</h1>
+  <p>Local lab scanner. Defaults target the mixed assessment lab. Credentials are used only for the scan and are not echoed back.</p>
+
+  {% if error %}
+    <p class="error">{{ error }}</p>
+  {% endif %}
+
+  <form method="post" action="/">
+    <div class="grid">
+      <div>
+        <label for="target_origin">Target origin</label>
+        <input id="target_origin" name="target_origin" value="{{ form.target_origin }}">
+      </div>
+      <div>
+        <label for="mode">Mode</label>
+        <select id="mode" name="mode">
+          <option value="full" {% if form.mode == "full" %}selected{% endif %}>full</option>
+          <option value="public" {% if form.mode == "public" %}selected{% endif %}>public</option>
+        </select>
+      </div>
+      <div>
+        <label for="analyst_username">Analyst username</label>
+        <input id="analyst_username" name="analyst_username" value="{{ form.analyst_username }}">
+      </div>
+      <div>
+        <label for="analyst_password">Analyst password</label>
+        <input id="analyst_password" name="analyst_password" type="password" value="analyst-lab">
+      </div>
+      <div>
+        <label for="admin_username">Admin username</label>
+        <input id="admin_username" name="admin_username" value="{{ form.admin_username }}">
+      </div>
+      <div>
+        <label for="admin_password">Admin password</label>
+        <input id="admin_password" name="admin_password" type="password" value="admin-lab">
+      </div>
+      <div>
+        <label for="public_path">Public path</label>
+        <input id="public_path" name="public_path" value="{{ form.public_path }}">
+      </div>
+      <div>
+        <label for="profile_path">Profile path</label>
+        <input id="profile_path" name="profile_path" value="{{ form.profile_path }}">
+      </div>
+      <div>
+        <label for="admin_path">Admin path</label>
+        <input id="admin_path" name="admin_path" value="{{ form.admin_path }}">
+      </div>
+      <div>
+        <label for="diagnostics_path">Diagnostics path</label>
+        <input id="diagnostics_path" name="diagnostics_path" value="{{ form.diagnostics_path }}">
+      </div>
+      <div>
+        <label for="login_path">Login path</label>
+        <input id="login_path" name="login_path" value="{{ form.login_path }}">
+      </div>
+      <div>
+        <label for="whoami_path">Whoami path</label>
+        <input id="whoami_path" name="whoami_path" value="{{ form.whoami_path }}">
+      </div>
+      <div>
+        <label for="session_cookie_name">Session cookie name</label>
+        <input id="session_cookie_name" name="session_cookie_name" value="{{ form.session_cookie_name }}">
+      </div>
+      <div>
+        <label for="timeout">Timeout (seconds)</label>
+        <input id="timeout" name="timeout" value="{{ form.timeout }}">
+      </div>
+    </div>
+    <button type="submit">Run scan</button>
+  </form>
+
+  {% if scan %}
+    <div class="panel">
+      <h2>Scan {{ scan.scan_id }}</h2>
+      <p>Status: <strong>{{ scan.status }}</strong>{% if scan_meta %} · mode {{ scan_meta.mode }} · {{ scan_meta.result_count }} results{% endif %}</p>
+      {% if scan_meta and scan_meta.error %}
+        <p class="error">{{ scan_meta.error }}</p>
+      {% endif %}
+      <p>
+        <a href="/api/scans/{{ scan.scan_id }}">JSON</a> ·
+        <a href="/api/scans/{{ scan.scan_id }}/report.html">HTML report</a> ·
+        <a href="/api/scans/{{ scan.scan_id }}/report.csv">CSV report</a>
+      </p>
+      <table>
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Title</th>
+            <th>Resource</th>
+            <th>Auth</th>
+            <th>Status</th>
+            <th>Severity</th>
+            <th>Evidence</th>
+            <th>Explanation</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for result in scan.results %}
+            <tr>
+              <td>{{ result.check_id }}</td>
+              <td>{{ result.title }}</td>
+              <td>{{ result.resource }}</td>
+              <td>{{ result.auth_context }}</td>
+              <td class="status-{{ result.status }}">{{ result.status }}</td>
+              <td>{{ result.severity if result.status == "fail" else "" }}</td>
+              <td>{{ result.evidence }}</td>
+              <td>{{ result.explanation }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% endif %}
+</body>
+</html>
